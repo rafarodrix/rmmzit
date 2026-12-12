@@ -113,11 +113,11 @@ var texts = map[string][]string{
 		"Caricamento…", "Server", "Gestito da", "Aggiornamenti", "proprio ora", "%d min fa", "%d h fa", "Connesso", "Non connesso",
 		"Questo computer è gestito e protetto", "L'agente non raggiunge il server", "Il servizio RMMZit Agent non è in esecuzione", "Connesso dal %s.", "Ultimo contatto %s. Continua a riprovare.", "ultimo contatto %s",
 		"Aggiornato", "%d mancanti", "%d di sicurezza", "riavvio necessario", "controllato %s", "ricerca…", "Agente %s", "riavvio necessario entro il %s"},
-	"pt": {"Estado do agente desconhecido (o serviço está em execução?)", "Conectado a %s", "O agente não está em execução", "Não conectado a %s", "Gerenciado por %s", "Abrir RMMZit Agent", "Ocultar este ícone até o próximo logon",
+	"pt": {"Estado do agente desconhecido (o serviço está em execução?)", "Conectado a %s", "O agente não está em execução", "Não conectado a %s", "Gerenciado por %s", "Abrir central Trilink", "Ocultar ícone até o próximo acesso",
 		"O administrador precisa reiniciar este computador para concluir a instalação das atualizações.", "Ele reinicia automaticamente em %s.", "Reiniciar agora? Salve seu trabalho primeiro. Escolha Não para ser lembrado mais tarde.", "RMMZit: reinicialização necessária", "Reiniciando para concluir a instalação das atualizações.",
 		"Carregando…", "Servidor", "Gerenciado por", "Atualizações", "agora mesmo", "há %d min", "há %d h", "Conectado", "Não conectado",
-		"Este computador é gerenciado e protegido", "O agente não alcança o servidor", "O serviço RMMZit Agent não está em execução", "Conectado desde %s.", "Último contato %s. Continua tentando.", "último contato %s",
-		"Atualizado", "%d pendentes", "%d de segurança", "reinicialização necessária", "verificado %s", "procurando…", "Agente %s", "reinicialização necessária até %s"},
+		"Este computador é gerenciado e protegido", "O agente não consegue se conectar ao servidor", "O serviço de gerenciamento remoto não está em execução", "Conectado desde %s.", "Último contato %s. Continua tentando.", "último contato %s",
+		"Atualizado", "%d pendentes", "%d de segurança", "reinicialização necessária", "verificado %s", "Verificando atualizações…", "Agente %s", "reinicialização necessária até %s"},
 	"nl": {"Status van de agent onbekend (draait de service?)", "Verbonden met %s", "Agent draait niet", "Niet verbonden met %s", "Beheerd door %s", "RMMZit Agent openen", "Dit pictogram verbergen tot de volgende aanmelding",
 		"Uw beheerder moet deze computer opnieuw opstarten om de installatie van updates te voltooien.", "Hij start automatisch opnieuw op %s.", "Nu opnieuw opstarten? Sla eerst uw werk op. Kies Nee om later herinnerd te worden.", "RMMZit: herstart nodig", "Opnieuw opstarten om de installatie van updates te voltooien.",
 		"Laden…", "Server", "Beheerd door", "Updates", "zojuist", "%d min geleden", "%d u geleden", "Verbonden", "Niet verbonden",
@@ -187,5 +187,29 @@ func T(text string, args ...any) string {
 // windowTexts are the translations the agent window asks for.
 func windowTexts() map[string]string {
 	textsOnce.Do(func() { textMap = textsOf(uiLang()) })
-	return textMap
+	// Return a copy so the HTML language metadata does not mutate the shared map.
+	m := make(map[string]string, len(textMap)+16)
+	for k, v := range textMap {
+		m[k] = v
+	}
+	m["__lang"] = uiLang()
+	if uiLang() == "pt" {
+		m["__lang"] = "pt-BR"
+		m["Device management"] = "Gerenciamento do equipamento"
+		m["Company"] = "Empresa"
+		m["Technical support"] = "Suporte técnico"
+		m["Support website"] = "Site de suporte"
+		m["Could not open support. Use the browser:"] = "Não foi possível abrir o suporte. Acesse pelo navegador:"
+		m["Site"] = "Unidade"
+		m["Copy identification"] = "Copiar identificação"
+		m["Identification copied"] = "Identificação copiada"
+		m["Copy unavailable"] = "Não foi possível copiar"
+		m["Device"] = "Equipamento"
+		m["Device ID"] = "ID do equipamento"
+		m["Last startup"] = "Última inicialização"
+		m["Status unavailable"] = "Status indisponível"
+		m["Status outdated"] = "Status desatualizado"
+		m["Remote management connected"] = "Gerenciamento remoto conectado"
+	}
+	return m
 }

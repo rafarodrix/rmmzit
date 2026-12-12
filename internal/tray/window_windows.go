@@ -36,6 +36,7 @@ var (
 	pShowWindow  = user32.NewProc("ShowWindow")
 	pIsIconic    = user32.NewProc("IsIconic")
 	pSysMetrics  = user32.NewProc("GetSystemMetrics")
+	pOpenSupport = shell32.NewProc("ShellExecuteW")
 )
 
 // iconDir is where the icons are written for LoadImage.
@@ -81,10 +82,27 @@ func currentStatus() viewStatus {
 	return viewStatus{Status: s, Running: !stale, Stale: stale}
 }
 
+// openSupport opens only the official support destinations in the user's browser.
+// Never navigate the privileged embedded WebView to an external page.
+func openSupport(destination string) bool {
+	var target string
+	switch destination {
+	case "site":
+		target = "https://www.ajuda.trilinksoftware.com.br"
+	case "whatsapp":
+		target = "https://wa.me/5534997713731"
+	default:
+		return false
+	}
+	r, _, _ := pOpenSupport.Call(0, uintptr(unsafe.Pointer(utf16("open"))), uintptr(unsafe.Pointer(utf16(target))), 0, 0, 1) // #nosec G103 -- fixed Win32 strings
+	return r > 32
+}
+
 type window struct {
-	mu   sync.Mutex
-	w    webview2.WebView
-	hwnd uintptr
+	mu      sync.Mutex
+	w       webview2.WebView
+	hwnd    uintptr
+	opening bool
 }
 
 var win window
@@ -101,6 +119,11 @@ func (v *window) open() {
 		_, _, _ = pSetForeground.Call(h)
 		return
 	}
+	if v.opening {
+		v.mu.Unlock()
+		return
+	}
+	v.opening = true
 	v.mu.Unlock()
 	go v.run()
 }
@@ -112,10 +135,13 @@ func (v *window) run() {
 		DataPath:  filepath.Join(iconDir(), "WebView"),
 		AutoFocus: true,
 		WindowOptions: webview2.WindowOptions{
-			Title: "RMMZit Agent", Width: 760, Height: 420, Center: true,
+			Title: "Trilink | RMMZit Agent", Width: 760, Height: 540, Center: true,
 		},
 	})
 	if w == nil {
+		v.mu.Lock()
+		v.opening = false
+		v.mu.Unlock()
 		return // no WebView2 runtime: the menu still shows the state
 	}
 	hwnd := uintptr(w.Window())
@@ -129,9 +155,11 @@ func (v *window) run() {
 	w.SetSize(620, 380, webview2.HintMin)
 	_ = w.Bind("czStatus", func() viewStatus { return currentStatus() })
 	_ = w.Bind("czText", func() map[string]string { return windowTexts() })
+	_ = w.Bind("czOpenSupport", openSupport)
 	w.SetHtml(uiHTML)
 	v.mu.Lock()
 	v.w, v.hwnd = w, hwnd
+	v.opening = false
 	v.mu.Unlock()
 	w.Run()
 	v.mu.Lock()

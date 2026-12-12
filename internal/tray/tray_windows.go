@@ -144,7 +144,7 @@ func utf16(s string) *uint16 {
 // statusLines describes the agent for the menu and the tooltip.
 func statusLines() (title, state, place string) {
 	s, err := agent.ReadStatus(st.statusPath)
-	title = "RMMZit Agent"
+	title = "Trilink | RMMZit"
 	if err != nil {
 		return title, T("Agent status unknown (is the service running?)"), ""
 	}
@@ -154,11 +154,11 @@ func statusLines() (title, state, place string) {
 	stale := time.Since(s.Updated) > 3*time.Minute
 	switch {
 	case s.Connected && !stale:
-		state = T("Connected to %s", s.Server)
+		state = T("Connected")
 	case stale:
 		state = T("Agent not running")
 	default:
-		state = T("Not connected to %s", s.Server)
+		state = T("Not connected")
 	}
 	if s.Customer != "" {
 		place = T("Managed by %s", s.Customer)
@@ -214,7 +214,7 @@ func removeIcon() {
 }
 
 func showMenu() {
-	title, state, place := statusLines()
+	_, state, place := statusLines()
 	m, _, _ := pCreatePopupMenu.Call()
 	if m == 0 {
 		return
@@ -226,11 +226,10 @@ func showMenu() {
 	add(mfString, cmdOpen, T("Open RMMZit Agent"))
 	_, _, _ = pSetMenuDefault.Call(m, cmdOpen, 0)
 	_, _, _ = pAppendMenu.Call(m, mfSeparator, 0, 0)
-	add(mfString|mfGrayed, 1, title)
-	add(mfString|mfGrayed, 2, state)
 	if place != "" {
 		add(mfString|mfGrayed, 3, place)
 	}
+	add(mfString|mfGrayed, 2, state)
 	_, _, _ = pAppendMenu.Call(m, mfSeparator, 0, 0)
 	add(mfString, cmdHide, T("Hide this icon until the next sign-in"))
 	var p point
