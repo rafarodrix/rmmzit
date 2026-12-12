@@ -188,7 +188,7 @@ func T(text string, args ...any) string {
 func windowTexts() map[string]string {
 	textsOnce.Do(func() { textMap = textsOf(uiLang()) })
 	// Return a copy so the HTML language metadata does not mutate the shared map.
-	m := make(map[string]string, len(textMap)+12)
+	m := make(map[string]string, len(textMap)+13)
 	for k, v := range textMap {
 		m[k] = v
 	}
@@ -205,6 +205,7 @@ func windowTexts() map[string]string {
 		m["Device ID"] = "ID do equipamento"
 		m["Last startup"] = "Última inicialização"
 		m["Status unavailable"] = "Status indisponível"
+		m["Status outdated"] = "Status desatualizado"
 		m["Remote management connected"] = "Gerenciamento remoto conectado"
 	}
 	return m
