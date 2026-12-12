@@ -112,7 +112,7 @@ func (v *window) run() {
 		DataPath:  filepath.Join(iconDir(), "WebView"),
 		AutoFocus: true,
 		WindowOptions: webview2.WindowOptions{
-			Title: "RMMZit Agent", Width: 760, Height: 420, Center: true,
+			Title: "Trilink | RMMZit Agent", Width: 760, Height: 420, Center: true,
 		},
 	})
 	if w == nil {
