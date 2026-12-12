@@ -199,6 +199,7 @@ func windowTexts() map[string]string {
 		m["Company"] = "Empresa"
 		m["Device"] = "Equipamento"
 		m["Device ID"] = "ID do equipamento"
+		m["Last startup"] = "Última inicialização"
 		m["Status unavailable"] = "Status indisponível"
 		m["Remote management connected"] = "Gerenciamento remoto conectado"
 	}
