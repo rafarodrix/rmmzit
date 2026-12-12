@@ -45,10 +45,16 @@ main { flex: 1; min-height: 0; overflow: auto; padding: 24px 28px; }
 .pill.ok { color: var(--ok); }
 .pill.warn { color: var(--warn); }
 .pill.bad { color: var(--bad); }
-footer { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 11px 28px; border-top: 1px solid var(--line); background: var(--panel); font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 28px; border-top: 1px solid var(--line); background: var(--panel); font-size: 12px; color: var(--muted); flex-wrap: wrap; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 @media (max-width: 480px) { header, main, footer { padding-left: 16px; padding-right: 16px; } .identity, .grid { grid-template-columns: 1fr; } .identity { gap: 12px; } }
 @media (forced-colors: active) { .logo, .hero { border: 1px solid CanvasText; } .logo svg { forced-color-adjust: none; } }
+button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--muted); }
+button:disabled { opacity: .55; cursor: default; }
+.footer-action { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#copyFeedback { color: var(--muted); }
+.hero p:empty, .identity small:empty { display: none; }
 </style>
 </head>
 <body>
@@ -76,12 +82,14 @@ footer { display: flex; align-items: center; justify-content: flex-end; gap: 12p
   </div>
 </main>
 <footer>
+  <div class="footer-action"><button id="copyIdentity" type="button" disabled data-t="Copy identification">Copy identification</button><span id="copyFeedback" role="status"></span></div>
   <span id="ver"></span>
 </footer>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 let tx = {};
+let identity = "";
 const t = (k, a) => { const s = tx[k] || k; return a === undefined ? s : s.replace(/%[sd]/, () => String(a)); };
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const icons = {
@@ -114,6 +122,10 @@ function render(s) {
   $("server").textContent = s.server || "—";
   $("customer").textContent = s.customer || "—";
   $("site").textContent = s.site || "";
+  identity = [[t("Company"), s.customer], [t("Site"), s.site], [t("Device"), s.hostname], [t("Device ID"), s.device_id]]
+    .filter(([, value]) => value)
+    .map(([label, value]) => label + ": " + value).join("\n");
+  $("copyIdentity").disabled = !identity;
   const u = s.updates;
   if (u && u.state === "scanning" && s.running && !s.stale) {
     $("updates").textContent = t("searching…");
@@ -132,9 +144,35 @@ async function refresh() {
     render(await window.czStatus());
   } catch (e) {
     render({});
-    $("headline").textContent = t("Status unavailable");
   }
 }
+$("copyIdentity").addEventListener("click", async () => {
+  if (!identity) return;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(identity);
+    } else {
+      throw new Error("Clipboard unavailable");
+    }
+    $("copyFeedback").textContent = t("Identification copied");
+  } catch (_) {
+    // The embedded WebView may not grant Clipboard API permission.
+    const field = document.createElement("textarea");
+    field.value = identity;
+    field.setAttribute("readonly", "");
+    field.style.cssText = "position:fixed;left:-9999px;top:0";
+    document.body.appendChild(field);
+    try {
+      field.select();
+      $("copyFeedback").textContent = t(document.execCommand("copy") ? "Identification copied" : "Copy unavailable");
+    } catch (_) {
+      $("copyFeedback").textContent = t("Copy unavailable");
+    } finally {
+      field.remove();
+      $("copyIdentity").focus();
+    }
+  }
+});
 (async () => {
   try { tx = await window.czText() || {}; } catch (e) { /* English */ }
   document.documentElement.lang = tx.__lang || "en";
