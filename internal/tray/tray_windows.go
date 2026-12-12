@@ -144,7 +144,7 @@ func utf16(s string) *uint16 {
 // statusLines describes the agent for the menu and the tooltip.
 func statusLines() (title, state, place string) {
 	s, err := agent.ReadStatus(st.statusPath)
-	title = "RMMZit Agent"
+	title = "Trilink | RMMZit"
 	if err != nil {
 		return title, T("Agent status unknown (is the service running?)"), ""
 	}
@@ -227,10 +227,10 @@ func showMenu() {
 	_, _, _ = pSetMenuDefault.Call(m, cmdOpen, 0)
 	_, _, _ = pAppendMenu.Call(m, mfSeparator, 0, 0)
 	add(mfString|mfGrayed, 1, title)
-	add(mfString|mfGrayed, 2, state)
 	if place != "" {
 		add(mfString|mfGrayed, 3, place)
 	}
+	add(mfString|mfGrayed, 2, state)
 	_, _, _ = pAppendMenu.Call(m, mfSeparator, 0, 0)
 	add(mfString, cmdHide, T("Hide this icon until the next sign-in"))
 	var p point
