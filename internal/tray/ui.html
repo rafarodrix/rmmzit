@@ -42,12 +42,18 @@ main { flex: 1; min-height: 0; overflow: auto; padding: 20px 24px; }
 .pill.bad { color: var(--bad); }
 footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 24px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); flex-wrap: wrap; }
 @media (max-width: 560px) { header, main, footer { padding-left: 16px; padding-right: 16px; } .grid { grid-template-columns: 1fr; gap: 12px; } }
+.identity { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; padding: 16px 0 0; }
+.identity h2 { margin: 0 0 4px; font-size: 12px; color: var(--muted); font-weight: 500; }
+.identity strong { display: block; font-size: 16px; overflow-wrap: anywhere; }
+.identity small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+#readError { color: var(--warn); font-size: 12px; }
+@media (max-width: 560px) { .identity { grid-template-columns: 1fr; gap: 12px; } }
 </style>
 </head>
 <body>
 <header>
   <div class="logo"><svg viewBox="0 0 32 32" width="22" height="22"><path d="M9 8H23A2 2 0 0 1 25 10V18.5A2 2 0 0 1 23 20.5H9A2 2 0 0 1 7 18.5V10A2 2 0 0 1 9 8ZM10.5 14.5H13L14.6 11.5L17.4 17.5L19 14.5H21.5M16 20.5V24M12 24H20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-  <div><div class="name">Trilink Software</div><div class="sub" id="host">&nbsp;</div></div>
+  <div><div class="name">Trilink Software</div><div class="sub" data-t="Device management">Device management</div></div>
   <div class="conn" id="conn" role="status"><i></i><span id="connText">…</span></div>
 </header>
 <main>
@@ -58,11 +64,16 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
       <p id="detail"></p>
     </div>
   </section>
+  <section class="identity" aria-labelledby="identity-label">
+    <div><h2 id="identity-label" data-t="Company">Company</h2><strong id="customer">—</strong><small id="site"></small></div>
+    <div><h2 data-t="Device">Device</h2><strong id="host">—</strong><small id="os"></small></div>
+  </section>
   <div class="grid">
     <div class="card"><b data-t="Server">Server</b><span id="server">—</span><small id="contact"></small></div>
-    <div class="card"><b data-t="Managed by">Managed by</b><span id="customer">—</span><small id="site"></small></div>
     <div class="card"><b data-t="Updates">Updates</b><span id="updates">—</span><small id="updatesSub"></small></div>
+    <div class="card"><b data-t="Device ID">Device ID</b><span id="deviceId">—</span></div>
   </div>
+  <p id="readError" role="status" hidden data-t="Status unavailable">Status unavailable</p>
 </main>
 <footer>
   <span id="ver"></span><span>Powered by RMM-Zit</span>
@@ -71,14 +82,17 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
 "use strict";
 const $ = id => document.getElementById(id);
 let tx = {};
-const t = (k, a) => { const s = tx[k] || k; return a === undefined ? s : s.replace(/%[sd]/, a); };
+const t = (k, a) => { const s = tx[k] || k; return a === undefined ? s : s.replace(/%[sd]/, () => String(a)); };
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const icons = {
   on: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6z"/><path d="M8.5 12l2.4 2.4 4.6-4.8"/></svg>',
   off: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><path d="M12 19v.5M3 3l18 18"/></svg>'
 };
+function validDate(value) {
+  return !!value && Number.isFinite(new Date(value).getTime()) && new Date(value).getUTCFullYear() > 1970;
+}
 function ago(value) {
-  if (!value) return "—";
+  if (!validDate(value)) return "—";
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "—";
   const s = Math.max(0, (Date.now() - date.getTime()) / 1000);
@@ -88,33 +102,44 @@ function ago(value) {
   return date.toLocaleString();
 }
 function render(s) {
-  const on = s.connected && !s.stale;
+  const on = s.connected && s.running && !s.stale;
   $("conn").className = "conn" + (on ? " on" : "");
   $("connText").textContent = on ? t("Connected") : (s.running ? t("Not connected") : t("Agent not running"));
   $("hero").className = "hero" + (on ? " on" : "");
   $("badge").innerHTML = on ? icons.on : icons.off;
-  $("headline").textContent = on ? t("This computer is managed and protected") : (s.running ? t("The agent cannot reach the server") : t("The RMMZit Agent service is not running"));
-  $("detail").textContent = on ? t("Connected since %s.", new Date(s.since).toLocaleString()) : (s.last_contact ? t("Last contact %s. It keeps trying.", ago(s.last_contact)) : "");
-  $("host").textContent = [s.hostname, s.os].filter(Boolean).join(" · ") || " ";
+  $("headline").textContent = on ? t("Remote management connected") : (s.running ? t("The agent cannot reach the server") : t("The RMMZit Agent service is not running"));
+  $("detail").textContent = on ? t("Connected since %s.", validDate(s.since) ? new Date(s.since).toLocaleString() : "—") : (s.last_contact ? t("Last contact %s. It keeps trying.", ago(s.last_contact)) : "");
+  $("host").textContent = s.hostname || "—";
+  $("os").textContent = s.os || "";
+  $("deviceId").textContent = s.device_id || "—";
   $("server").textContent = s.server || "—";
   $("contact").textContent = s.last_contact ? t("last contact %s", ago(s.last_contact)) : "";
   $("customer").textContent = s.customer || "—";
   $("site").textContent = s.site || "";
   const u = s.updates;
-  if (u && u.scanned_at) {
+  if (u && validDate(u.scanned_at) && s.running && !s.stale) {
     $("updates").innerHTML = u.missing === 0 ? '<span class="pill ok">' + esc(t("Up to date")) + "</span>" :
       '<span class="pill ' + (u.security ? "bad" : "warn") + '">' + esc(t("%d missing", u.missing) + (u.security ? ", " + t("%d security", u.security) : "")) + "</span>";
-    $("updatesSub").textContent = (s.restart ? t("restart required by %s", new Date(s.restart.deadline).toLocaleString()) + " · " : (u.reboot_required ? t("restart needed") + " · " : "")) + t("checked %s", ago(u.scanned_at));
+    $("updatesSub").textContent = (s.restart ? t("restart required by %s", validDate(s.restart.deadline) ? new Date(s.restart.deadline).toLocaleString() : "—") + " · " : (u.reboot_required ? t("restart needed") + " · " : "")) + t("checked %s", ago(u.scanned_at));
   } else {
     $("updates").textContent = "—"; $("updatesSub").textContent = u && u.state === "scanning" ? t("searching…") : "";
   }
   $("ver").textContent = t("Agent %s", s.version || "");
 }
 async function refresh() {
-  try { render(await window.czStatus()); } catch (e) { /* the next tick tries again */ }
+  try {
+    render(await window.czStatus());
+    $("readError").hidden = true;
+  } catch (e) {
+    render({});
+    $("connText").textContent = t("Status unavailable");
+    $("headline").textContent = t("Status unavailable");
+    $("readError").hidden = false;
+  }
 }
 (async () => {
   try { tx = await window.czText() || {}; } catch (e) { /* English */ }
+  document.documentElement.lang = tx.__lang || "en";
   document.querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
   async function poll() {
     await refresh();
