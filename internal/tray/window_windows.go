@@ -82,9 +82,10 @@ func currentStatus() viewStatus {
 }
 
 type window struct {
-	mu   sync.Mutex
-	w    webview2.WebView
-	hwnd uintptr
+	mu      sync.Mutex
+	w       webview2.WebView
+	hwnd    uintptr
+	opening bool
 }
 
 var win window
@@ -101,6 +102,11 @@ func (v *window) open() {
 		_, _, _ = pSetForeground.Call(h)
 		return
 	}
+	if v.opening {
+		v.mu.Unlock()
+		return
+	}
+	v.opening = true
 	v.mu.Unlock()
 	go v.run()
 }
@@ -112,10 +118,13 @@ func (v *window) run() {
 		DataPath:  filepath.Join(iconDir(), "WebView"),
 		AutoFocus: true,
 		WindowOptions: webview2.WindowOptions{
-			Title: "Trilink | RMMZit Agent", Width: 760, Height: 420, Center: true,
+			Title: "Trilink | RMMZit Agent", Width: 760, Height: 460, Center: true,
 		},
 	})
 	if w == nil {
+		v.mu.Lock()
+		v.opening = false
+		v.mu.Unlock()
 		return // no WebView2 runtime: the menu still shows the state
 	}
 	hwnd := uintptr(w.Window())
@@ -132,6 +141,7 @@ func (v *window) run() {
 	w.SetHtml(uiHTML)
 	v.mu.Lock()
 	v.w, v.hwnd = w, hwnd
+	v.opening = false
 	v.mu.Unlock()
 	w.Run()
 	v.mu.Lock()
