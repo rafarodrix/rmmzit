@@ -60,6 +60,13 @@ button:disabled { opacity: .55; cursor: default; }
 #copyFeedback { min-width: 0; overflow-wrap: anywhere; }
 footer > span { white-space: nowrap; }
 @media (max-width: 480px) { .card:nth-last-child(2) { border-bottom: 1px solid var(--line); } }
+.support { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.support h2 { font-size: 12px; font-weight: 500; color: var(--muted); margin: 0 0 8px; }
+.support-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.support-actions button { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+.support-actions svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#supportFeedback { font-size: 12px; color: var(--warn); margin: 6px 0 0; }
+#supportFeedback:empty { display: none; }
 </style>
 </head>
 <body>
@@ -85,6 +92,14 @@ footer > span { white-space: nowrap; }
     <div class="card"><b data-t="Device ID">Device ID</b><span id="deviceId">—</span></div>
     <div class="card"><b data-t="Last startup">Last startup</b><span id="boot">—</span></div>
   </div>
+  <section class="support" aria-labelledby="supportTitle">
+    <h2 id="supportTitle" data-t="Technical support">Technical support</h2>
+    <div class="support-actions">
+      <button type="button" id="supportWhatsApp" aria-label="WhatsApp (34) 99771-3731"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-12 7L4 20l1.4-4A8 8 0 1 1 20 11.5Z"/><path d="M9 9c1 3 2 4 5 5"/></svg><span>(34) 99771-3731</span><span>WhatsApp</span></button>
+      <button type="button" id="supportSite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M10 5H5v14h14v-5"/></svg><span data-t="Support website">Support website</span></button>
+    </div>
+    <p id="supportFeedback" role="status"></p>
+  </section>
 </main>
 <footer>
   <div class="footer-action"><button id="copyIdentity" type="button" disabled data-t="Copy identification">Copy identification</button><span id="copyFeedback" role="status"></span></div>
@@ -169,6 +184,15 @@ async function refresh() {
     render({});
   }
 }
+async function openSupport(destination) {
+  setText("supportFeedback", "");
+  try {
+    if (await window.czOpenSupport(destination)) return;
+  } catch (_) { /* show an actionable failure below */ }
+  setText("supportFeedback", t("Could not open support. Use the browser:") + " " + (destination === "site" ? "www.ajuda.trilinksoftware.com.br" : "wa.me/5534997713731"));
+}
+$("supportWhatsApp").addEventListener("click", () => openSupport("whatsapp"));
+$("supportSite").addEventListener("click", () => openSupport("site"));
 $("copyIdentity").addEventListener("click", async () => {
   if (!identity || copyPending) return;
   const snapshot = identity;
