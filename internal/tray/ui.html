@@ -17,17 +17,17 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; height: 100%; }
 body { font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; }
-header { display: flex; align-items: center; gap: 12px; padding: 18px 28px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
 header > div:nth-child(2) { flex: 1; min-width: 0; }
 .logo { width: 38px; height: 38px; border-radius: 9px; background: var(--accent); display: grid; place-items: center; flex: none; }
 .name { font-weight: 650; font-size: 16px; letter-spacing: -.015em; }
 .sub { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-main { flex: 1; min-height: 0; overflow: auto; padding: 24px 28px; }
-.identity { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 20px; margin-bottom: 20px; }
+main { flex: 1; min-height: 0; overflow: auto; padding: 18px 24px; }
+.identity { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 20px; margin-bottom: 16px; }
 .identity h2 { margin: 0 0 4px; font-size: 12px; color: var(--muted); font-weight: 500; }
 .identity strong { display: block; font-size: 19px; line-height: 1.3; font-weight: 650; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .identity small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
-.hero { display: flex; gap: 14px; align-items: center; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.hero { display: flex; gap: 14px; align-items: center; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 .hero.on { background: var(--ok-soft); }
 .hero > div:last-child { min-width: 0; }
 .badge { width: 36px; height: 36px; display: grid; place-items: center; flex: none; color: var(--off); }
@@ -35,8 +35,8 @@ main { flex: 1; min-height: 0; overflow: auto; padding: 24px 28px; }
 .hero.on .badge { color: var(--ok); }
 .hero h1 { margin: 0; font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
 .hero p { margin: 3px 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 24px; margin: 16px 0 0; }
-.card { min-width: 0; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 24px; margin: 8px 0 0; }
+.card { min-width: 0; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .card b { display: block; font-size: 12px; color: var(--muted); font-weight: 500; }
 .card > span { display: block; margin-top: 4px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .card small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; overflow-wrap: anywhere; }
@@ -45,7 +45,7 @@ main { flex: 1; min-height: 0; overflow: auto; padding: 24px 28px; }
 .pill.ok { color: var(--ok); }
 .pill.warn { color: var(--warn); }
 .pill.bad { color: var(--bad); }
-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 28px; border-top: 1px solid var(--line); background: var(--panel); font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 24px; border-top: 1px solid var(--line); background: var(--panel); font-size: 12px; color: var(--muted); flex-wrap: wrap; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 @media (max-width: 480px) { header, main, footer { padding-left: 16px; padding-right: 16px; } .identity, .grid { grid-template-columns: 1fr; } .identity { gap: 12px; } }
 @media (forced-colors: active) { .logo, .hero { border: 1px solid CanvasText; } .logo svg { forced-color-adjust: none; } }
@@ -55,6 +55,11 @@ button:disabled { opacity: .55; cursor: default; }
 .footer-action { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 #copyFeedback { color: var(--muted); }
 .hero p:empty, .identity small:empty { display: none; }
+.card:nth-last-child(-n+2) { border-bottom: 0; }
+.hero h1, .card > span { font-variant-numeric: tabular-nums; }
+#copyFeedback { min-width: 0; overflow-wrap: anywhere; }
+footer > span { white-space: nowrap; }
+@media (max-width: 480px) { .card:nth-last-child(2) { border-bottom: 1px solid var(--line); } }
 </style>
 </head>
 <body>
@@ -67,10 +72,10 @@ button:disabled { opacity: .55; cursor: default; }
     <div><h2 id="identity-label" data-t="Company">Company</h2><strong id="customer">—</strong><small id="site"></small></div>
     <div><h2 data-t="Device">Device</h2><strong id="host">—</strong><small id="os"></small></div>
   </section>
-  <section class="hero" id="hero" role="status">
+  <section class="hero" id="hero">
     <div class="badge" id="badge" aria-hidden="true"></div>
     <div>
-      <h1 id="headline" data-t="Loading…">Loading…</h1>
+      <h1 id="headline" role="status" data-t="Loading…">Loading…</h1>
       <p id="detail"></p>
     </div>
   </section>
@@ -90,6 +95,18 @@ button:disabled { opacity: .55; cursor: default; }
 const $ = id => document.getElementById(id);
 let tx = {};
 let identity = "";
+let copyPending = false;
+let feedbackTimer;
+function setText(id, value) {
+  const el = $(id);
+  const next = String(value);
+  if (el.textContent !== next) el.textContent = next;
+}
+function copyFeedback(key) {
+  clearTimeout(feedbackTimer);
+  setText("copyFeedback", t(key));
+  feedbackTimer = setTimeout(() => setText("copyFeedback", ""), 3500);
+}
 const t = (k, a) => { const s = tx[k] || k; return a === undefined ? s : s.replace(/%[sd]/, () => String(a)); };
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const icons = {
@@ -111,9 +128,10 @@ function ago(value) {
 function render(s) {
   if (!s || typeof s !== "object") throw new Error("Invalid status");
   const on = s.connected && s.running && !s.stale;
+  const fresh = s.running && !s.stale;
   $("hero").className = "hero" + (on ? " on" : "");
   $("badge").innerHTML = on ? icons.on : icons.off;
-  $("headline").textContent = on ? t("Remote management connected") : (s.running ? t("The agent cannot reach the server") : (validDate(s.updated) ? t("The RMMZit Agent service is not running") : t("Status unavailable")));
+  setText("headline", on ? t("Remote management connected") : (fresh ? t("The agent cannot reach the server") : (validDate(s.updated) ? t("Status outdated") : t("Status unavailable"))));
   $("detail").textContent = validDate(s.last_contact) ? t("last contact %s", ago(s.last_contact)) : "";
   $("host").textContent = s.hostname || "—";
   $("os").textContent = s.os || "";
@@ -122,10 +140,15 @@ function render(s) {
   $("server").textContent = s.server || "—";
   $("customer").textContent = s.customer || "—";
   $("site").textContent = s.site || "";
-  identity = [[t("Company"), s.customer], [t("Site"), s.site], [t("Device"), s.hostname], [t("Device ID"), s.device_id]]
+  const nextIdentity = [[t("Company"), s.customer], [t("Site"), s.site], [t("Device"), s.hostname], [t("Device ID"), s.device_id]]
     .filter(([, value]) => value)
     .map(([label, value]) => label + ": " + value).join("\n");
-  $("copyIdentity").disabled = !identity;
+  if (identity !== nextIdentity) {
+    identity = nextIdentity;
+    clearTimeout(feedbackTimer);
+    setText("copyFeedback", "");
+  }
+  $("copyIdentity").disabled = !identity || copyPending;
   const u = s.updates;
   if (u && u.state === "scanning" && s.running && !s.stale) {
     $("updates").textContent = t("searching…");
@@ -147,30 +170,36 @@ async function refresh() {
   }
 }
 $("copyIdentity").addEventListener("click", async () => {
-  if (!identity) return;
+  if (!identity || copyPending) return;
+  const snapshot = identity;
+  copyPending = true;
+  $("copyIdentity").disabled = true;
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(identity);
+      await navigator.clipboard.writeText(snapshot);
     } else {
       throw new Error("Clipboard unavailable");
     }
-    $("copyFeedback").textContent = t("Identification copied");
+    if (identity === snapshot) copyFeedback("Identification copied");
   } catch (_) {
     // The embedded WebView may not grant Clipboard API permission.
     const field = document.createElement("textarea");
-    field.value = identity;
+    field.value = snapshot;
     field.setAttribute("readonly", "");
     field.style.cssText = "position:fixed;left:-9999px;top:0";
     document.body.appendChild(field);
     try {
       field.select();
-      $("copyFeedback").textContent = t(document.execCommand("copy") ? "Identification copied" : "Copy unavailable");
+      const copied = document.execCommand("copy");
+      if (identity === snapshot) copyFeedback(copied ? "Identification copied" : "Copy unavailable");
     } catch (_) {
-      $("copyFeedback").textContent = t("Copy unavailable");
+      if (identity === snapshot) copyFeedback("Copy unavailable");
     } finally {
       field.remove();
-      $("copyIdentity").focus();
     }
+  } finally {
+    copyPending = false;
+    $("copyIdentity").disabled = !identity;
   }
 });
 (async () => {
