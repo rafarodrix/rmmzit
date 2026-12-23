@@ -261,8 +261,16 @@ func (a *Agent) session(ctx context.Context) error {
 	ws.SetReadLimit(proto.MaxMessageSize)
 	si := a.Info()
 	host, _ := os.Hostname()
+	// Public key advertisement alone does not enable secret delivery.
+	// The private key stays under the protected agent directory.
+	var newtPublic []byte
+	if key, keyErr := LoadOrCreateNewtRecipientKey(a.Dir); keyErr == nil {
+		newtPublic = key.PublicKey().Bytes()
+	} else {
+		a.Log.Warn("Newt recipient key unavailable; automatic enrollment remains disabled")
+	}
 	if err := sendMsg(ctx, ws, proto.TypeHello, proto.Hello{Protocol: proto.Version, AgentVersion: Version, Hostname: host,
-		OS: si.OS, OSVersion: si.OSVersion, OSBuild: si.OSBuild, BootTime: si.BootTime, LoggedOnUser: si.LoggedOnUser}); err != nil {
+		OS: si.OS, OSVersion: si.OSVersion, OSBuild: si.OSBuild, BootTime: si.BootTime, LoggedOnUser: si.LoggedOnUser, NewtRecipientPublicKey: newtPublic}); err != nil {
 		return err
 	}
 	a.Log.Info("connected to the server", "server", a.Cfg.ServerURL)
