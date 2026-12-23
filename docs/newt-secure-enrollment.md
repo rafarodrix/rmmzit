@@ -38,3 +38,13 @@
 - `store.RegisterNewtRecipientKey` aceita primeira inscrição ou confirmação da mesma chave para a identidade inscrita. Qualquer rotação implícita, revogação ou divergência é recusada; `NewtRecipientPublicKey` lê somente a chave da identidade atual e não disponibiliza endpoint público.
 - **Pendente de homologação:** testes reais de migração PostgreSQL, colisão/concorrência de registros, chave trocada, ausência de conexão e re-inscrição, além de compilação Go. Este ambiente não dispõe de checkout local com rede para executar gofmt/go test; nenhum resultado CI foi tratado como aprovação.
 - **Atenção:** anúncio de chave autenticada não equivale a autorização de enrolamento. Faltam ainda a execução nativa, consumo ligado ao comando assinado, autorização organizacional, atestação independente e uma interface Pangolin que não exponha `--secret` na lista de processos Windows.
+
+
+## Hardening do handshake e claims (continuação)
+
+- Corrigido o arquivo Go do marcador local de consumo por operação, preservando unicidade do `operationId` mesmo sob outro dispositivo/Site.
+- Falha ao registrar a chave pública Newt não interrompe mais o handshake/monitoramento RMM normal: apenas o provisionamento Newt permanece indisponível. Não registrar chave ou erro de banco com detalhes sensíveis em logs.
+- A reserva do grant consulta de forma atômica a chave X25519 autenticada do dispositivo e o vínculo de identidade atual, exigindo que a chave não esteja revogada. Não aceitar `recipient_key_hash` arbitrário.
+- O consumo do grant revalida o vínculo com dispositivo/agente e o estado de revogação da chave. Revogação ou reinscrição após a reserva bloqueiam entrega.
+- Pendente essencial: migrar e testar as tabelas `026`/`027`, validar concorrência de claim, preparar rotação explícita, acoplar autorização de empresa/Site à execução e provar instalação do serviço sem segredo em argumentos. Não habilitar `newt.enroll.v1`.
+- Checklist de regressão: handshake com chave ausente/corrompida, DB da integração indisponível, migração ainda não aplicada, troca de chave, re-enrollment, revogação entre reserva/claim, dupla execução, refresh de agente e desconexão durante o job.
