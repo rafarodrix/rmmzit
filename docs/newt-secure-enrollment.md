@@ -1,0 +1,21 @@
+# Newt: envelope protegido e claim durável (em desenvolvimento)
+
+## Estado nesta branch
+
+- `proto.SealNewtSecret` cifra bytes somente para a chave X25519 do agente, usando chave efêmera e AES-256-GCM. Empresa/vínculo deve ser validado fora dessa função, e operação, Site, dispositivo, agente e expiração entram na autenticação do envelope.
+- `proto.OpenNewtSecret` é uma primitiva isolada: o chamador deve efetuar antes o claim persistido de uso único, vincular chave pública ao agente autenticado e apagar o plaintext imediatamente após a operação.
+- `store.ReserveNewtClaim` cria o registro sem credencial, `ClaimNewtDelivery` consome atomicamente o grant antes do envio e `FinalizeNewtClaim` aceita apenas um claim anterior. Não permitir retry automático após timeout, crash ou status incerto.
+- Agente deixa de registrar `cmd.Args` nos logs de comandos assinados. A capacidade `newt.enroll.v1` está somente reservada e **não anunciada**.
+- A atestação Newt informa apenas identidade/serviço. TLS pinado e assinatura de comandos preexistentes permanecem obrigatórios.
+
+## Pendências bloqueantes para habilitar produção
+
+1. Gerar e preservar a chave X25519 do agente em armazenamento privado/ACL Windows, com publicação autenticada, rotação e vínculo transacional a dispositivo+identidade de agente. Não confiar em chave recebida diretamente do browser.
+2. Implementar troca de envelopes entre Portal, servidor RMM e agente sem passar pelo `device_tasks.args`, script library, logs, ferramentas de observabilidade ou argumentos de processo; usar transporte nativo dedicado e limitado.
+3. Proteger contra replay após restart também no agente Windows, registrando de forma durável o identificador consumido **antes** de abrir a cifra e executar qualquer instalação.
+4. Homologar interface do Pangolin CLI que não exponha segredo em command line; enquanto não houver interface apropriada, manter a instalação do serviço somente como procedimento supervisionado.
+5. Confirmar o processo Windows instalado, em execução, auto-start e conexão observada do Site no Pangolin; não confundir job RMM bem sucedido com instalação do Newt.
+6. Provar autorização por empresa, dispositivo, agente, Site e técnico em toda transição; testar crash, expiração, revogação, duas solicitações concorrentes e logs/telemetria.
+7. Revisar a política de retenção dos claims, invalidar grants após revogação de dispositivo e testar migração SQL com banco real.
+
+**Não habilitar endpoint de credenciais, worker de inscrição ou anúncio de capability até os itens acima estarem completos.**
