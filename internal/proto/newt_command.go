@@ -25,16 +25,23 @@ func ValidateNewtEnrollCommand(c NewtEnrollCommand, deviceID int64, agentID stri
  if !c.Scope.valid(now) || c.Scope.DeviceID!=deviceID || c.Scope.AgentID!=agentID {
   return errors.New("newt command recipient or expiry mismatch")
  }
- if len(c.NewtID)<8 || len(c.NewtID)>128 || strings.ContainsAny(c.NewtID," \t\n\r\x00\\/\"'") {
-  return errors.New("newt identifier invalid")
- }
- u,err:=url.Parse(c.Endpoint)
- if err!=nil || u.Scheme!="https" || u.Hostname()=="" ||
-  u.User!=nil || u.RawQuery!="" || u.Fragment!="" || (u.Path!="" && u.Path!="/") {
-  return errors.New("newt endpoint invalid")
- }
+ if err:=ValidateNewtConfigFields(c.NewtID,c.Endpoint);err!=nil{return err}
  if c.Envelope.Version!=1 || len(c.Envelope.Ciphertext)==0 {
   return errors.New("newt envelope invalid")
+ }
+ return nil
+}
+
+// ValidateNewtConfigFields is shared with the Windows protected config-file
+// adapter; it performs syntax validation only, never authorization.
+func ValidateNewtConfigFields(id,endpoint string) error {
+ if len(id)<8 || len(id)>128 || strings.ContainsAny(id," \\t\\n\\r\\x00\\\\/\\\"'") {
+  return errors.New("newt identifier invalid")
+ }
+ u,err:=url.Parse(endpoint)
+ if err!=nil || u.Scheme!="https" || u.Hostname()=="" || u.User!=nil ||
+   u.RawQuery!="" || u.Fragment!="" || (u.Path!="" && u.Path!="/") {
+  return errors.New("newt endpoint invalid")
  }
  return nil
 }
