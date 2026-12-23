@@ -409,6 +409,16 @@ func (s *Server) agentMessage(ctx context.Context, c *agentConn, d *store.Device
 	switch {
 	case m.Hello != nil:
 		h := m.Hello
+		// The WebSocket mTLS peer has already been matched to device d.
+		// Never take agent/device IDs from Hello for recipient enrollment.
+		if len(h.NewtRecipientPublicKey) > 0 {
+			if err := s.store.RegisterNewtRecipientKey(ctx, d.ID, d.AgentID, h.NewtRecipientPublicKey); err != nil {
+				// Newt enrollment is not enabled. A key registration conflict or
+				// migration problem must not take down ordinary RMM monitoring.
+				// Do not log public key material or database error details.
+				s.log.Warn("Newt recipient registration unavailable; enrollment remains disabled", "device", d.ID)
+			}
+		}
 		if err := s.store.AgentSeen(ctx, d.ID, h, ip); err != nil {
 			return err
 		}

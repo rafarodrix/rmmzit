@@ -106,7 +106,7 @@ func (a *Agent) runCommand(ctx context.Context, ws *websocket.Conn, sc proto.Sig
 		return
 	}
 	if cmd.Kind != proto.KindFSRead && cmd.Kind != proto.KindFSWrite {
-		a.Log.Info("command", "kind", cmd.Kind, "by", cmd.Issuer, "args", trim(redact(cmd.Args), 300))
+		a.Log.Info("command", "kind", cmd.Kind, "by", cmd.Issuer, "id", cmd.ID)
 	}
 	cctx, cancel := context.WithDeadline(ctx, cmd.Expires.Add(proto.MaxCommandAge))
 	defer cancel()
@@ -142,7 +142,9 @@ func trim(s string, n int) string {
 	return s
 }
 
-// redact hides secrets (session tokens) in logged command arguments.
+// redact is legacy formatting for non-log diagnostics. Do NOT log command arguments:
+// nested credential envelopes and future extension fields cannot be safely
+// removed by a key-based blacklist.
 func redact(raw json.RawMessage) string {
 	var m map[string]any
 	if json.Unmarshal(raw, &m) != nil {
