@@ -28,3 +28,13 @@
 - Testes novos: chave preservada em leituras sucessivas, corrupção sem rotação automática, claim único, alteração de Site/dispositivo mantendo o mesmo operationId, expiração, tentativa de reutilização após reabertura.
 - **Limites ainda existentes:** as chaves ainda não são publicadas de forma autenticada e versionada ao servidor; o claim não está ligado a um comando Newt ativo nem à prova de empresa/dispositivo; não há API segura do instalador Windows nem integração do comando assinada. Ainda é preciso homologar durabilidade de diretório/queda de energia e proteção da chave no Windows com DPAPI/ACL e processo de rotação/revogação.
 - O recurso não está habilitado e não anuncia `newt.enroll.v1`. Nada instala serviços remotamente nem recebe segredos reais nesta branch.
+
+
+## Identidade X25519 anunciada em canal mTLS — 23/12/2026
+
+- Migration `027_newt_recipient_keys.sql` guarda apenas chave **pública**, hash, identidade de agente, dispositivo e timestamps. Não mantém segredo Newt nem chave privada.
+- `agent.client.session` carrega/cria a chave X25519 local e envia somente sua chave pública opcional em `proto.Hello`. Agentes antigos seguem compatíveis; o recurso `newt.enroll.v1` continua **desabilitado**.
+- `web.agentMessage` registra a chave somente depois de `DeviceByKey` confirmar a identidade TLS cliente; IDs de dispositivo/agente vêm do servidor, não de parâmetros enviados pelo agente.
+- `store.RegisterNewtRecipientKey` aceita primeira inscrição ou confirmação da mesma chave para a identidade inscrita. Qualquer rotação implícita, revogação ou divergência é recusada; `NewtRecipientPublicKey` lê somente a chave da identidade atual e não disponibiliza endpoint público.
+- **Pendente de homologação:** testes reais de migração PostgreSQL, colisão/concorrência de registros, chave trocada, ausência de conexão e re-inscrição, além de compilação Go. Este ambiente não dispõe de checkout local com rede para executar gofmt/go test; nenhum resultado CI foi tratado como aprovação.
+- **Atenção:** anúncio de chave autenticada não equivale a autorização de enrolamento. Faltam ainda a execução nativa, consumo ligado ao comando assinado, autorização organizacional, atestação independente e uma interface Pangolin que não exponha `--secret` na lista de processos Windows.
