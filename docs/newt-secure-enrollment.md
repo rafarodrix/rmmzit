@@ -19,3 +19,12 @@
 7. Revisar a política de retenção dos claims, invalidar grants após revogação de dispositivo e testar migração SQL com banco real.
 
 **Não habilitar endpoint de credenciais, worker de inscrição ou anúncio de capability até os itens acima estarem completos.**
+
+
+## Agent — chave privada e replay durável (23/12/2026)
+
+- `agent.LoadOrCreateNewtRecipientKey` cria/recupera chave X25519 separada da identidade TLS, sob o diretório protegido do agente, com arquivo exclusivo, `Sync`, validação da confiança do caminho e falha fechada em caso de corrupção. Não recria automaticamente chave inválida, pois isso quebraria o vínculo com o servidor.
+- `agent.ClaimNewtOperation` grava marcador exclusivo baseado no identificador da operação antes de qualquer uso do envelope, rejeita operação repetida, escopo inválido, expirado, diretório não confiável e evita reutilização depois do restart. A marcação de consumo continua permanente até haver política explícita de retenção e limpeza.
+- Testes novos: chave preservada em leituras sucessivas, corrupção sem rotação automática, claim único, alteração de Site/dispositivo mantendo o mesmo operationId, expiração, tentativa de reutilização após reabertura.
+- **Limites ainda existentes:** as chaves ainda não são publicadas de forma autenticada e versionada ao servidor; o claim não está ligado a um comando Newt ativo nem à prova de empresa/dispositivo; não há API segura do instalador Windows nem integração do comando assinada. Ainda é preciso homologar durabilidade de diretório/queda de energia e proteção da chave no Windows com DPAPI/ACL e processo de rotação/revogação.
+- O recurso não está habilitado e não anuncia `newt.enroll.v1`. Nada instala serviços remotamente nem recebe segredos reais nesta branch.
