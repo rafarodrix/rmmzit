@@ -48,3 +48,18 @@
 - O consumo do grant revalida o vínculo com dispositivo/agente e o estado de revogação da chave. Revogação ou reinscrição após a reserva bloqueiam entrega.
 - Pendente essencial: migrar e testar as tabelas `026`/`027`, validar concorrência de claim, preparar rotação explícita, acoplar autorização de empresa/Site à execução e provar instalação do serviço sem segredo em argumentos. Não habilitar `newt.enroll.v1`.
 - Checklist de regressão: handshake com chave ausente/corrompida, DB da integração indisponível, migração ainda não aplicada, troca de chave, re-enrollment, revogação entre reserva/claim, dupla execução, refresh de agente e desconexão durante o job.
+
+
+## RMM01 / RMM02 — contrato de comando e configuração protegida (23/12/2026)
+
+**Verificação externa:** a documentação oficial `https://docs.pangolin.net/manage/sites/install-newt` confirma que o Newt no Windows lê `%PROGRAMDATA%\\newt\\newt-client\\config.json` e pode usar `newt.exe install` / `newt.exe start` sem credenciais em argumentos. Isso se refere ao **Newt independente**: não equiparar automaticamente ao MSI do Pangolin CLI instalado pelo pacote atual RMMZit.
+
+- `proto.NewtEnrollCommand` define args de uma futura operação **assinada**: escopo, envelope, ID Newt e endpoint HTTPS. A validação recusa identidade incorreta, prazo expirado, endpoint com usuário/credenciais, ID malformado e envelope não reconhecido.
+- `agent.PrepareNewtEnrollment` fornece o limite nativo de execução: valida destinatário e operação, efetua claim local durável, abre a cifra somente na memória do agente, chama um adaptador restrito e exige prova sem segredo de serviço Windows em execução/auto-start. Em falha, não repete a operação nem relata sucesso. Ele **não foi registrado** em `handlers` nem ligado a `Server.call`.
+- `agent.StageNewtServiceConfig` (somente Windows) prepara, sem sobrescrever, o arquivo JSON oficial no diretório `%PROGRAMDATA%\\newt\\newt-client`, com ACLs restritas via `ProtectDir`, rejeição de caminhos não confiáveis, escrita exclusiva e `Sync`. Não inicia o Newt, não aceita segredo vindo de script e não está invocado por um handler.
+- Foram adicionados testes de comando inválido, destinatário, replay e tentativa de usar envelope adulterado; **escritos, não executados**.
+- A alteração em `dirtrust_other.go` mantém a checagem dos arquivos Newt em builds não Windows.
+- **Ainda bloqueado para uso real:** contrato de pacote/binário Newt independente aprovado e conferido por hash, serviço nativo Windows identificado e verificado pelo SCM, interface entre Portal (empresa/Site) e RMM (identidade do dispositivo), envio transiente pelo comando assinado sem persistir `device_tasks.args`, atestação autenticada e conciliação de operações incertas.
+- **Não registrar a capacidade** `newt.enroll.v1`, não criar botão remoto operacional nem realizar instalações em clientes até a homologação do binário e do serviço Windows. O caminho supervisionado Pangolin CLI/PowerShell no Portal continua disponível.
+
+Gate antes do merge: `gofmt -w` nos arquivos alterados, `go test ./internal/proto ./internal/agent ./internal/store`, migrações 026/027 em PostgreSQL isolado, testes de Windows SCM, ACL, symlink, reinício e concorrência, revisão da matriz de autorização e ausência de segredos nos logs. Nenhuma dessas validações foi executada nesta sessão.
