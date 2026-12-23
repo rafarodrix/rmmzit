@@ -38,11 +38,7 @@ func ClaimNewtOperation(dir string, scope proto.NewtSealScope, now time.Time) er
  if err:=os.MkdirAll(claims,0700);err!=nil{return err}
  if err:=ProtectDir(claims);err!=nil{return err}
  if err:=pathTrusted(claims);err!=nil{return fmt.Errorf("untrusted newt claim storage: %w",err)}
- // All identity dimensions contribute to the marker; a claim's operation
- // cannot accidentally be shared between unrelated sites or devices.
- digest:=sha256.Sum256([]byte(scope.OperationID+"\x00"+scope.AgentID+"\x00"+
-  fmt.Sprint(scope.DeviceID)+"\x00"+fmt.Sprint(scope.SiteID)))
- filename:=filepath.Join(claims,hex.EncodeToString(digest[:])+".used")
+ // An operation ID is consumed globally for this agent, independent of\n // the supplied site or device; identity is checked before the claim.\n digest:=sha256.Sum256([]byte(scope.OperationID))\n filename:=filepath.Join(claims,hex.EncodeToString(digest[:])+".used")
  file,err:=os.OpenFile(filename,os.O_WRONLY|os.O_CREATE|os.O_EXCL,0600)
  if errors.Is(err,os.ErrExist) {return errors.New("newt enrollment already claimed")}
  if err!=nil{return err}
