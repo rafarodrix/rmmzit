@@ -63,3 +63,9 @@
 - **Não registrar a capacidade** `newt.enroll.v1`, não criar botão remoto operacional nem realizar instalações em clientes até a homologação do binário e do serviço Windows. O caminho supervisionado Pangolin CLI/PowerShell no Portal continua disponível.
 
 Gate antes do merge: `gofmt -w` nos arquivos alterados, `go test ./internal/proto ./internal/agent ./internal/store`, migrações 026/027 em PostgreSQL isolado, testes de Windows SCM, ACL, symlink, reinício e concorrência, revisão da matriz de autorização e ausência de segredos nos logs. Nenhuma dessas validações foi executada nesta sessão.
+
+## Diretriz operacional — agente RMMZit como instalador oficial
+
+O **instalador/orquestrador oficial da Trilink** para o Newt é o agente RMMZit já implantado no Windows. Não criar um segundo agente, executor paralelo ou instalador independente no Portal. O RMMZit deve obter e validar o artefato oficial do Newt, gerenciar sua configuração protegida, registrar e recuperar o serviço do Windows, acompanhar o resultado e devolver atestação sem segredo. O Newt permanece o binário de túnel fornecido pelo projeto Pangolin, não um substituto do agente RMMZit.
+
+Fluxo padrão: Portal escolhe empresa/dispositivo/Site → agente RMMZit recebe operação nativa autorizada → valida artefato oficial e instalação preexistente → aplica configuração Newt protegida → instala/inicia serviço Windows com auto-start → devolve comprovação verificável → Portal confirma túnel e API Syspro. O PowerShell copiável continua como fallback quando o agente não estiver disponível. Instalação remota com segredo permanece desabilitada até concluir as garantias de transporte, consumo único, binário confiável e prova funcional.
