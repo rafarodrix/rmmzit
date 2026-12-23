@@ -44,3 +44,17 @@ func (s *Store) RegisterNewtRecipientKey(ctx context.Context, deviceID int64, ag
  if tag.RowsAffected()!=1{return ErrNewtRecipientKeyConflict}
  return nil
 }
+
+// NewtRecipientPublicKey returns the enrolled agent's currently active key.
+// Caller must independently authorize the tenant/site and technician before
+// producing any encrypted grant. No endpoint exposes this via the public API.
+func (s *Store) NewtRecipientPublicKey(ctx context.Context, deviceID int64, agentID string) ([]byte,error) {
+ if deviceID<=0||agentID=="" {return nil,ErrNewtRecipientKeyConflict}
+ var key []byte
+ err:=s.db.QueryRow(ctx,`SELECT k.recipient_public_key
+   FROM newt_agent_recipient_keys k JOIN devices d ON d.id=k.device_id
+   WHERE k.device_id=$1 AND k.agent_id=$2 AND d.agent_id::text=$2
+     AND k.revoked_at IS NULL`,deviceID,agentID).Scan(&key)
+ if err!=nil||len(key)!=32 {return nil,ErrNewtRecipientKeyConflict}
+ return key,nil
+}
