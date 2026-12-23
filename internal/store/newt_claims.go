@@ -53,7 +53,14 @@ func (s *Store) ClaimNewtDelivery(ctx context.Context,c NewtClaim) error {
   SET state='CLAIMED',claimed_at=$7
   WHERE operation_id=$1 AND device_id=$2 AND agent_id=$3 AND
         pangolin_site_id=$4 AND recipient_key_hash=$5 AND
-        expires_at=$6 AND expires_at>$7 AND state='READY'`,
+        expires_at=$6 AND expires_at>$7 AND state='READY'
+    AND EXISTS (
+      SELECT 1 FROM devices d JOIN newt_agent_recipient_keys k
+        ON k.device_id=d.id
+      WHERE d.id=$2 AND d.agent_id::text=$3
+        AND k.agent_id=$3 AND k.recipient_key_hash=$5
+        AND k.revoked_at IS NULL
+    )`,
   c.OperationID,c.DeviceID,c.AgentID,c.PangolinSiteID,c.RecipientKeyHash,c.ExpiresAt,s.now())
  if err!=nil{return err}
  if tag.RowsAffected()!=1{return ErrNewtClaimUnavailable}
