@@ -409,6 +409,13 @@ func (s *Server) agentMessage(ctx context.Context, c *agentConn, d *store.Device
 	switch {
 	case m.Hello != nil:
 		h := m.Hello
+		// The WebSocket mTLS peer has already been matched to device d.
+		// Never take agent/device IDs from Hello for recipient enrollment.
+		if len(h.NewtRecipientPublicKey) > 0 {
+			if err := s.store.RegisterNewtRecipientKey(ctx, d.ID, d.AgentID, h.NewtRecipientPublicKey); err != nil {
+				return errors.New("newt recipient registration refused")
+			}
+		}
 		if err := s.store.AgentSeen(ctx, d.ID, h, ip); err != nil {
 			return err
 		}
