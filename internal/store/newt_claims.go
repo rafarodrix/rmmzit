@@ -28,9 +28,17 @@ func (s *Store) ReserveNewtClaim(ctx context.Context,c NewtClaim) error {
    c.ExpiresAt.Sub(now)>10*time.Minute {
   return ErrNewtClaimUnavailable
  }
+ // Only reserve grants for a currently enrolled agent with an active
+ // recipient key. A browser-supplied key hash cannot authorize delivery.
  tag,err:=s.db.Exec(ctx,`INSERT INTO newt_enrollment_claims
   (operation_id,device_id,agent_id,pangolin_site_id,recipient_key_hash,expires_at)
-  VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`,
+  SELECT $1,d.id,d.agent_id::text,$4,k.recipient_key_hash,$6
+  FROM devices d
+  JOIN newt_agent_recipient_keys k ON k.device_id=d.id
+  WHERE d.id=$2 AND d.agent_id::text=$3
+    AND k.agent_id=d.agent_id::text AND k.recipient_key_hash=$5
+    AND k.revoked_at IS NULL
+  ON CONFLICT DO NOTHING`,
   c.OperationID,c.DeviceID,c.AgentID,c.PangolinSiteID,c.RecipientKeyHash,c.ExpiresAt)
  if err!=nil{return err}
  if tag.RowsAffected()!=1{return ErrNewtClaimUnavailable}
