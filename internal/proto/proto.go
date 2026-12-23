@@ -90,6 +90,9 @@ type Hello struct {
 	OSBuild      string    `json:"os_build"`
 	BootTime     time.Time `json:"boot_time"`
 	LoggedOnUser string    `json:"logged_on_user"`
+	// NewtRecipientPublicKey is an optional X25519 public key, not an
+	// enabled enrollment capability. It is accepted only from mTLS agents.
+	NewtRecipientPublicKey []byte `json:"newt_recipient_public_key,omitempty"`
 }
 
 // Welcome tells the agent how often to report.
